@@ -1,0 +1,9 @@
+#!/usr/bin/env python3
+"""PDX Format - CLI formatter for Paradox Interactive script files."""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from pdx_format.cli import main
+
+main()

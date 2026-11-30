@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cwic-format"
+version = "1.1.0"
+description = "Safe CLI formatter for Paradox Interactive script files"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+pdx-format = "pdx_format.cli:main"
+pdx-brace = "pdx_format.cli:brace_main"
+
+[tool.setuptools.packages.find]
+include = ["pdx_format*"]
+
+[tool.setuptools.package-data]
+"pdx_format._shared" = ["LICENSE"]
