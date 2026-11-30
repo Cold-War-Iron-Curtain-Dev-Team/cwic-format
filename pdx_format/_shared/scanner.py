@@ -5,8 +5,15 @@ def split_line(line, in_string=False):
     contents (same length as code) so brace/word positions index into
     code."""
     masked = []
+    escaped = False
     for i, ch in enumerate(line):
-        if ch == '"':
+        if in_string and escaped:
+            escaped = False
+            masked.append(' ')
+        elif in_string and ch == '\\':
+            escaped = True
+            masked.append(' ')
+        elif ch == '"':
             in_string = not in_string
             masked.append(' ')
         elif in_string:

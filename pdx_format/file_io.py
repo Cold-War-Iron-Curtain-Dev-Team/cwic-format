@@ -6,7 +6,7 @@ from .config import FormatConfig
 from .constants import BOM_ONLY_EXTENSIONS
 from .tokenizer import tokenize
 from .parser import parse, MisnestedBracesError
-from .transforms import lowercase_keys, uppercase_keys, lowercase_yes_no_values
+from .verify import layout_only
 from .formatter import block_to_string
 from .brace import check_text
 
@@ -34,12 +34,11 @@ def _name_keyless(nodes):
 def _content_mismatch(before, after):
     """Describe how two token streams differ in content, or return None.
 
-    Code tokens must match in order; the key transforms only change case.
-    Comments must match as a multiset, because a brace-line comment can be
-    hoisted above its block.
+    Code tokens must match exactly, in order and in case. Comments must match
+    as a multiset, because a brace-line comment can be hoisted above its block.
     """
-    code_a = [t['val'].lower() for t in before if t['type'] != 'comment']
-    code_b = [t['val'].lower() for t in after if t['type'] != 'comment']
+    code_a = [t['val'] for t in before if t['type'] != 'comment']
+    code_b = [t['val'] for t in after if t['type'] != 'comment']
     if code_a != code_b:
         for i, (a, b) in enumerate(zip(code_a, code_b)):
             if a != b:
@@ -73,15 +72,17 @@ def process_text(content, config, filepath=None):
 
         tree = parse(tokens, content, keyless=True)
         _name_keyless(tree)
-        lowercase_keys(tree)
-        uppercase_keys(tree)
-        lowercase_yes_no_values(tree)
+        # No keyword rewriting (ROOT -> root, or -> OR, Yes -> yes): HOI4
+        # variable names are case-sensitive, so changing case can break code.
 
-        new_content = block_to_string(tree, config)
+        new_content = block_to_string(tree, config).lstrip('\n')
         if new_content and not new_content.endswith('\n'):
             new_content += '\n'
 
-        lost = _content_mismatch(tokens, tokenize(new_content))
+        # Two checks, so a bug in one cannot hide itself: the formatter's own
+        # tokenizer, then an independent character scanner (verify.py).
+        lost = (_content_mismatch(tokens, tokenize(new_content))
+                or layout_only(content, new_content))
         if lost:
             print(f"Error: {label}: formatting would change content ({lost}), "
                   f"skipping to prevent data loss", file=sys.stderr)
@@ -110,10 +111,13 @@ def _write_file(filepath, content, want_bom):
 
 
 def bom_only_file(filepath, config, check_only=False, show_diff=False):
-    """Add/remove BOM on files that shouldn't be reformatted. Returns True if changed."""
+    """Add/remove BOM on files that shouldn't be reformatted. Returns True if changed.
+
+    Localisation files are never otherwise touched. With the default
+    (add_bom=None) their BOM is left as it is too."""
     try:
         content, has_bom = _read_file_with_bom(filepath)
-        want_bom = config.add_bom
+        want_bom = has_bom if config.add_bom is None else config.add_bom
         if want_bom == has_bom:
             return False
     except Exception as e:
@@ -150,7 +154,7 @@ def format_file(filepath, config, check_only=False, show_diff=False):
 
     new_content, changed = process_text(content, config, filepath)
 
-    want_bom = config.add_bom
+    want_bom = has_bom if config.add_bom is None else config.add_bom
     bom_changed = want_bom != has_bom
 
     if not changed and not bom_changed:

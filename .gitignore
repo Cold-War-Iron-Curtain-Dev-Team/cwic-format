@@ -1,18 +1,3 @@
-# Python
 __pycache__/
-*.pyc
-*.pyo
 *.egg-info/
-
-# Node
-node_modules/
-*.vsix
-
-# OS
-.DS_Store
-Thumbs.db
-
-# IDE
-.idea/
-*.swp
-*.swo
+build/

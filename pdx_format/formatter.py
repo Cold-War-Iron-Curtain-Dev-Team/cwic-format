@@ -229,8 +229,9 @@ def node_to_string(node, depth=0, *, config, be_compact=False, siblings=None):
         # Single-line raw blocks: preserve as-is with indentation
         if '\n' not in raw:
             return f"{indent}{raw}"
-        # Multi-line raw blocks: re-indent closing brace
-        content = raw.rstrip('}').rstrip()
+        # Multi-line raw blocks: re-indent the closing brace. Strip exactly one
+        # '}': rstrip('}') would also eat a nested block's brace before it.
+        content = raw[:-1].rstrip()
         return f"{indent}{content}\n{indent}}}"
 
     key = node.get('key')
@@ -371,7 +372,7 @@ def _block_node_to_string(node, depth, *, config, be_compact=False, siblings=Non
     if node.get('_raw') and node.get('key') == 'switch':
         raw_val = node['_raw']
         if raw_val.count('\n') < formatted_str.count('\n'):
-            content = raw_val.rstrip().rstrip('}').rstrip()
+            content = raw_val.rstrip()[:-1].rstrip()
             return f"{indent}{content}\n{indent}}}"
 
     return formatted_str

@@ -76,8 +76,11 @@ Examples:
                         help='Max characters for a compact single-line block (default: 120)')
     parser.add_argument('--block-spacing', type=int, default=1, metavar='N',
                         help='Blank lines between top-level blocks (default: 1)')
-    parser.add_argument('--no-bom', action='store_true',
-                        help='Do not add UTF-8 BOM (BOM is added by default)')
+    bom = parser.add_mutually_exclusive_group()
+    bom.add_argument('--bom', dest='bom', action='store_const', const=True,
+                     help='Add a UTF-8 BOM to every file (default: keep each file as it is)')
+    bom.add_argument('--no-bom', dest='bom', action='store_const', const=False,
+                     help='Remove the UTF-8 BOM from every file (default: keep each file as it is)')
     parser.add_argument('-q', '--quiet', action='store_true',
                         help='Suppress output except errors')
 
@@ -107,7 +110,7 @@ Examples:
         compact_limit=args.compact_limit,
         compact_max_chars=args.compact_max_chars,
         block_spacing=args.block_spacing,
-        add_bom=not args.no_bom,
+        add_bom=args.bom,
     )
 
     # Handle stdin

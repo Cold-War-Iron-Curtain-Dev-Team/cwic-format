@@ -23,11 +23,14 @@ RAW_BLOCKS = ('in_breach_of', 'inverted_switch')
 
 TOKEN_PATTERN = re.compile(
     r'(#.*)'            # comment
-    r'|("[^"]*")'       # quoted string
+    r'|("(?:\\.|[^"\\])*")'  # quoted string; \" inside it does not end it
     r'|(@\\?\[[^\]]+\])'  # @[] variable reference
     r'|(\[\[!?[^\]]*\])'  # [[]] scripted condition
-    r'|(\?=|!=|>=|<=|[=\{\}<>!?])'  # operators
-    r'|([^\s=\{\}<>!?#]+)'  # word; '#' excluded so a glued comment (foo#bar) ends the word, as the engine reads it
+    r'|(\?=|!=|>=|<=|[=\{\}<>!])'  # operators
+    # word; '#' excluded so a glued comment (foo#bar) ends the word, as the
+    # engine reads it. '?' stays inside the word (HOI4 `var?default`), unless
+    # it starts a '?=' operator.
+    r'|((?:[^\s=\{\}<>!?#]|\?(?!=))+)'
     r'|\n'              # newline (for line counting)
 )
 
