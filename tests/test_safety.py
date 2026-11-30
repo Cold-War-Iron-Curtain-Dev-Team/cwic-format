@@ -99,5 +99,32 @@ class Files(unittest.TestCase):
         self.assertEqual(self._roundtrip('a_l_english.yml', data), data)
 
 
+class Ignore(unittest.TestCase):
+    def test_patterns(self):
+        from pdx_format import ignore
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, ignore.IGNORE_FILE), 'w') as f:
+                f.write('# generated\nhistory/states/\ncommon/*/gen_*.txt\natlas.txt\n')
+            ignore._cache.clear()
+            j = lambda *p: os.path.join(d, *p)
+            self.assertTrue(ignore.is_ignored(j('history', 'states', '1-A.txt')))
+            self.assertTrue(ignore.is_ignored(j('common', 'ideas', 'gen_x.txt')))
+            self.assertTrue(ignore.is_ignored(j('map', 'terrain', 'atlas.txt')))
+            self.assertFalse(ignore.is_ignored(j('history', 'countries', 'A.txt')))
+            self.assertFalse(ignore.is_ignored(j('common', 'ideas', 'x.txt')))
+
+
+class ExitCode(unittest.TestCase):
+    def test_refused_file_exits_1(self):
+        import subprocess
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, 'bad.txt')
+            with open(p, 'w') as f:
+                f.write('a = { b = c }}\n')
+            exe = os.path.join(os.path.dirname(__file__), '..', 'pdx-format')
+            r = subprocess.run([sys.executable, exe, '-q', p], capture_output=True)
+            self.assertEqual(r.returncode, 1)
+
+
 if __name__ == '__main__':
     unittest.main()

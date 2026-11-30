@@ -63,8 +63,9 @@ function formatDocument(document) {
         const formatterPath = getFormatterPath();
         const originalText = document.getText();
 
-        // Spawn pdx-format with stdin
-        const proc = spawn(formatterPath, ['-'], {
+        // Spawn pdx-format with stdin; the file name lets it honour
+        // .cwicformatignore and leave localisation alone
+        const proc = spawn(formatterPath, ['--stdin-filename', document.fileName, '-'], {
             stdio: ['pipe', 'pipe', 'pipe']
         });
 

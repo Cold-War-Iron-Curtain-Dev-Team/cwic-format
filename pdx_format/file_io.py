@@ -10,6 +10,10 @@ from .verify import layout_only
 from .formatter import block_to_string
 from .brace import check_text
 
+# Labels of inputs that were left unformatted because formatting was unsafe
+# (brace errors, failed safety check, parse errors). The CLI exits 1 if any.
+REFUSED = []
+
 
 def _print_brace_pinpoint(content, label, limit=3):
     """Show where the brace problem is, so 'skipping' is actionable."""
@@ -68,6 +72,7 @@ def process_text(content, config, filepath=None):
             print(f"Error: {label}: mismatched braces ({open_count} open, {close_count} close), "
                   f"skipping to prevent data loss", file=sys.stderr)
             _print_brace_pinpoint(content, label)
+            REFUSED.append(label)
             return content, False
 
         tree = parse(tokens, content, keyless=True)
@@ -86,6 +91,7 @@ def process_text(content, config, filepath=None):
         if lost:
             print(f"Error: {label}: formatting would change content ({lost}), "
                   f"skipping to prevent data loss", file=sys.stderr)
+            REFUSED.append(label)
             return original_content, False
 
         if new_content != original_content:
@@ -95,9 +101,11 @@ def process_text(content, config, filepath=None):
         print(f"Error: {label}: {e}, skipping to prevent data loss",
               file=sys.stderr)
         _print_brace_pinpoint(content, label)
+        REFUSED.append(label)
         return content, False
     except Exception as e:
         print(f"Error processing {label}: {e}", file=sys.stderr)
+        REFUSED.append(label)
         return content, False
 
 

@@ -5,8 +5,9 @@ import argparse
 
 from .config import FormatConfig
 from .constants import BOM_ONLY_EXTENSIONS
-from .file_io import process_text, format_file
+from .file_io import process_text, format_file, REFUSED
 from . import brace
+from .ignore import IGNORE_FILE, is_ignored
 
 FORMAT_EXTENSIONS = {'.txt', '.gui'} | BOM_ONLY_EXTENSIONS
 
@@ -81,6 +82,12 @@ Examples:
                      help='Add a UTF-8 BOM to every file (default: keep each file as it is)')
     bom.add_argument('--no-bom', dest='bom', action='store_const', const=False,
                      help='Remove the UTF-8 BOM from every file (default: keep each file as it is)')
+    parser.add_argument('--stdin-filename', metavar='PATH',
+                        help='With -, the path of the file being formatted: if it is '
+                             f'excluded by {IGNORE_FILE}, or is a .yml file, the input '
+                             'is written back unchanged')
+    parser.add_argument('--no-ignore', action='store_true',
+                        help=f'Format files even if {IGNORE_FILE} excludes them')
     parser.add_argument('-q', '--quiet', action='store_true',
                         help='Suppress output except errors')
 
@@ -118,7 +125,12 @@ Examples:
         sys.stdin.reconfigure(encoding='utf-8')
         sys.stdout.reconfigure(encoding='utf-8')
         content = sys.stdin.read()
-        new_content, _ = process_text(content, config)
+        name = args.stdin_filename
+        if name and (os.path.splitext(name)[1].lower() in BOM_ONLY_EXTENSIONS
+                     or (not args.no_ignore and is_ignored(name))):
+            sys.stdout.write(content)
+            sys.exit(0)
+        new_content, _ = process_text(content, config, name)
         sys.stdout.write(new_content)
         sys.exit(0)
 
@@ -127,6 +139,11 @@ Examples:
     formatted = []
     files, missing = expand_targets(args.files, FORMAT_EXTENSIONS, args.quiet)
     errors = missing > 0
+    if not args.no_ignore:
+        kept = [f for f in files if not is_ignored(f)]
+        if not args.quiet and len(kept) != len(files):
+            print(f"Skipped {len(files) - len(kept)} file(s) listed in {IGNORE_FILE}")
+        files = kept
 
     for filepath in files:
         if not os.path.isfile(filepath):
@@ -153,9 +170,12 @@ Examples:
             if formatted:
                 print(f"Formatted: {', '.join(formatted)}")
 
+    if REFUSED and not args.quiet:
+        print(f"Left {len(REFUSED)} file(s) unformatted because formatting them "
+              f"was not safe (see errors above)", file=sys.stderr)
     if args.check and needs_formatting:
         sys.exit(1)
-    sys.exit(1 if errors else 0)
+    sys.exit(1 if errors or REFUSED else 0)
 
 
 def brace_main():

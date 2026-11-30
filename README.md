@@ -84,6 +84,26 @@ cat file.txt | pdx-format -          # stdin to stdout
 
 Exit code is 1 if any file was refused (brace errors, failed safety check).
 
+## Excluding files
+
+Put a `.cwicformatignore` in the mod folder (or any parent of the files) to
+keep files out of formatting, e.g. generated files that a check compares byte
+for byte, or files your own scripts edit with layout-dependent regexes:
+
+```
+# whole folder
+history/states/
+# a path; * also matches across folders
+common/scripted_effects/*_generated.txt
+# no '/': this name anywhere
+atlas.txt
+```
+
+The nearest ignore file walking up from each file applies. Named files and
+directories are both filtered; `--no-ignore` overrides it. The VS Code
+extension passes the file name (`--stdin-filename`), so format-on-save honours
+it too and never reformats `.yml`.
+
 ## GitHub Action for a mod repository
 
 Formats the `.txt`/`.gui` files changed by each push and commits the result.
