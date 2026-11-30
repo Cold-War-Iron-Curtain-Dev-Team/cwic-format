@@ -5,8 +5,8 @@ opener), with surrounding context so you can see the block label.
 """
 from pathlib import Path
 
-from pdx_utilities.scanner import split_line
-from pdx_utilities.constants import CODE_EXTS, EXCLUDE_PARTS
+from ._shared.scanner import split_line
+from ._shared.constants import CODE_EXTS, EXCLUDE_PARTS
 
 
 def structural_code(line: str, in_string: bool) -> tuple[str, bool]:

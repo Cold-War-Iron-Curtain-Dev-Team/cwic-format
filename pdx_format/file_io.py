@@ -100,8 +100,8 @@ def process_text(content, config, filepath=None):
         return content, False
 
 
-from pdx_utilities.fileio import read_with_bom as _read_file_with_bom  # noqa: E402
-from pdx_utilities.fileio import write_with_bom as _write_with_bom  # noqa: E402
+from ._shared.fileio import read_with_bom as _read_file_with_bom  # noqa: E402
+from ._shared.fileio import write_with_bom as _write_with_bom  # noqa: E402
 
 
 def _write_file(filepath, content, want_bom):
